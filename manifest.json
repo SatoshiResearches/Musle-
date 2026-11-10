@@ -1,23 +1,23 @@
 {
-  "name": "MUSCLE — Vocabulary Training",
-  "short_name": "MUSCLE",
+  "name": "Muscle英単語",
+  "short_name": "Muscle",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f7f2",
-  "theme_color": "#f7f7f2",
+  "background_color": "#F3F2ED",
+  "theme_color": "#111111",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
