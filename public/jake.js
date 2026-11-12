@@ -8,9 +8,9 @@ var ERR={
   too_long:'長すぎます。'+MAX+'文字以内にしてください。',
   rate_limit:'しばらく時間をおいてからもう一度試してください。',
   busy:'混み合っています。少し待ってからもう一度試してください。',
-  daily_limit:'今日の利用上限に達しました。明日また使ってください。',
+  daily_limit:'今日の利用上限に達しました。',
   ai_failed:'添削に失敗しました。もう一度試してください。',
-  server:'サーバーの設定に問題があります。管理者に連絡してください。'
+  server:'サーバーの設定に問題があります。管理者(202305876@edu.nishiyamato.ed.jp)に連絡してください。'
 };
 
 var css='\
@@ -88,15 +88,15 @@ function build(){
   var x=el('button','','×');x.id='jk-x';x.type='button';x.setAttribute('aria-label','閉じる');x.onclick=close;h.appendChild(x);
 
   var b=el('div');b.id='jk-b';
-  b.appendChild(el('label','','お題・指示(なくてもOK)'));
-  topic=el('input');topic.type='text';topic.maxLength=200;topic.placeholder='例: Write about your summer vacation.';b.appendChild(topic);
+  b.appendChild(el('label','','お題・指示(任意)'));
+  topic=el('input');topic.type='text';topic.maxLength=200;topic.placeholder='例: Agree or not; Is Jake the best teacher?';b.appendChild(topic);
   var l2=el('label','','英作文');l2.style.marginTop='12px';b.appendChild(l2);
   ta=el('textarea');ta.placeholder='ここに英文を書いてください。';ta.maxLength=MAX+200;ta.spellcheck=false;ta.setAttribute('autocapitalize','off');b.appendChild(ta);
-  meta=el('div');meta.id='jk-meta';meta.appendChild(el('span','','日本語ではなく英語で書いてね'));meta.appendChild(el('span','','0 / '+MAX));b.appendChild(meta);
+  meta=el('div');meta.id='jk-meta';meta.appendChild(el('span','','英語で入力してください'));meta.appendChild(el('span','','0 / '+MAX));b.appendChild(meta);
   go=el('button','','添削する');go.id='jk-go';go.type='button';go.onclick=run;b.appendChild(go);
   err=el('div');err.id='jk-err';err.setAttribute('role','alert');b.appendChild(err);
   out=el('div');b.appendChild(out);
-  b.appendChild(el('p','jk-hint','AIによる添削です。間違いが残ることもあるので、先生の指導とあわせて使ってください。入力した文章はAI(Groq)に送信されます。個人情報は書かないでください。'));
+  b.appendChild(el('p','jk-hint','先生の指導とあわせての利用を推奨します。個人情報の入力はお控えください。'));
 
   box.appendChild(h);box.appendChild(b);wrap.appendChild(box);document.body.appendChild(wrap);
   wrap.addEventListener('mousedown',function(e){if(e.target===wrap)close()});
@@ -111,7 +111,7 @@ function copyBtn(getText){
   var c=el('button','jk-cp','コピー');c.type='button';
   c.onclick=function(){
     var t=getText();
-    var done=function(){c.textContent='コピーしました';setTimeout(function(){c.textContent='コピー'},1500)};
+    var done=function(){c.textContent='Copied!';setTimeout(function(){c.textContent='コピー'},1500)};
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){})}
   };
   return c;
@@ -124,7 +124,7 @@ function render(r,original){
   top.appendChild(st);top.appendChild(el('div','jk-cm',r.comment||''));c1.appendChild(top);out.appendChild(c1);
 
   if(r.corrected){
-    var c2=el('div','jk-card'),row=el('div','jk-row');row.appendChild(el('h4','','修正結果(赤=削除 / 緑=追加)'));
+    var c2=el('div','jk-card'),row=el('div','jk-row');row.appendChild(el('h4','','修正結果'));
     row.appendChild(copyBtn(function(){return r.corrected}));c2.appendChild(row);
     var p=el('div','jk-txt'),d=diff(original,r.corrected);
     d.forEach(function(k,idx){
@@ -137,7 +137,7 @@ function render(r,original){
     }
   }
   if(r.corrections.length){
-    var c3=el('div','jk-card');c3.appendChild(el('h4','','直したところ'));
+    var c3=el('div','jk-card');c3.appendChild(el('h4','','修正箇所'));
     r.corrections.forEach(function(f){
       var w=el('div','jk-fix'),a=el('div','a');
       if(f.original)a.appendChild(el('span','o',f.original));
@@ -148,7 +148,7 @@ function render(r,original){
     out.appendChild(c3);
   }
   if(r.natural&&r.natural.trim()!==r.corrected.trim()){
-    var c4=el('div','jk-card'),row2=el('div','jk-row');row2.appendChild(el('h4','','もっと自然な言い方'));
+    var c4=el('div','jk-card'),row2=el('div','jk-row');row2.appendChild(el('h4','','より自然な言い方'));
     row2.appendChild(copyBtn(function(){return r.natural}));c4.appendChild(row2);
     c4.appendChild(el('div','jk-txt',r.natural));out.appendChild(c4);
   }
@@ -160,16 +160,16 @@ async function run(){
   if(!text){err.textContent=ERR.empty;return}
   if(text.length>MAX){err.textContent=ERR.too_long;return}
   var k=key();if(!k){err.textContent=ERR.unauthorized;return}
-  go.disabled=true;go.textContent='添削しています…';
+  go.disabled=true;go.textContent='添削中';
   try{
     var r=await fetch('/api/jake',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({text:text,topic:topic.value.trim()})});
     var j={};try{j=await r.json()}catch(e){}
     if(r.ok&&j.ok&&j.result){render(j.result,text)}
     else{
-      err.textContent=ERR[j.error]||'添削に失敗しました。';
+      err.textContent=ERR[j.error]||'calibration Failed';
       if(r.status===401){try{localStorage.removeItem(STORE)}catch(e){}setTimeout(function(){location.reload()},2500)}
     }
-  }catch(e){err.textContent='通信できませんでした。ネットワークを確認してください。'}
+  }catch(e){err.textContent='Failed:connectivity issue detected'}
   go.disabled=false;go.textContent='添削する';
 }
 
