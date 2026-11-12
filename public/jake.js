@@ -89,7 +89,7 @@ function build(){
 
   var b=el('div');b.id='jk-b';
   b.appendChild(el('label','','お題・指示(任意)'));
-  topic=el('input');topic.type='text';topic.maxLength=200;topic.placeholder='例: Agree or not; Is Jake the best teacher?';b.appendChild(topic);
+  topic=el('input');topic.type='text';topic.maxLength=250;topic.placeholder='例: Agree or not; Is Jake the best teacher?';b.appendChild(topic);
   var l2=el('label','','英作文');l2.style.marginTop='12px';b.appendChild(l2);
   ta=el('textarea');ta.placeholder='ここに英文を書いてください。';ta.maxLength=MAX+200;ta.spellcheck=false;ta.setAttribute('autocapitalize','off');b.appendChild(ta);
   meta=el('div');meta.id='jk-meta';meta.appendChild(el('span','','英語で入力してください'));meta.appendChild(el('span','','0 / '+MAX));b.appendChild(meta);
