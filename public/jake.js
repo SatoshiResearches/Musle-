@@ -1,7 +1,7 @@
 /* JAKE AI: English composition correction panel. Injected into the app after the login gate decrypts it. */
 (function(){
 if(window.__jake)return;window.__jake=1;
-var STORE='mt_key',MAX=1500;
+var STORE='mt_key',MAX=2000;
 var ERR={
   unauthorized:'もう一度ログインしてください。',
   empty:'英文を入力してください。',
