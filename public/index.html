@@ -89,6 +89,7 @@ async function open(hexKey){
   var key=await crypto.subtle.importKey('raw',hex(hexKey),'AES-GCM',false,['decrypt']);
   var plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(I)},key,b64(D));
   var html=new TextDecoder().decode(plain);
+  var inj='<scr'+'ipt src="jake.js" defer></scr'+'ipt>',bi=html.toLowerCase().lastIndexOf('</body>');html=bi>=0?html.slice(0,bi)+inj+html.slice(bi):html+inj; // JAKE AI
   g.classList.add('out');
   setTimeout(function(){document.open();document.write(html);document.close()},380);
 }
