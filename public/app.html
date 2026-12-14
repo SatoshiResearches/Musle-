@@ -511,7 +511,7 @@ header.top>.hero{background:none!important;background-image:none!important;box-s
 </style>
 <script>
 (function(){
-  var STORE = "STORE"; // ← 実際の変数名に置き換えてください（後述）
+  var STORE = 'mt_key';
   try {
     var st = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!st || !st.k || st.exp < Date.now()) {
