@@ -1,0 +1,144 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Muscle英単語</title><meta name="theme-color" content="#F6F8F5"><meta name="color-scheme" content="light"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100dvh;background:#F6F8F5;color:#20231F;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+ background:
+  radial-gradient(55% 45% at 88% 8%,rgba(196,226,186,.65),transparent 70%),
+  radial-gradient(40% 40% at 6% 96%,rgba(237,120,91,.16),transparent 70%),
+  radial-gradient(rgba(32,35,31,.13) 1px,transparent 1.3px) 0 0/22px 22px}
+#pwgate{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));transition:opacity .45s ease,transform .45s ease}
+#pwgate.out{opacity:0;transform:scale(1.015)}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:.04em;color:#4b5249}
+.brand img{width:34px;height:auto;display:block}
+.stage{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center}
+.card{width:100%;max-width:460px}
+.logo{margin:0;font:800 clamp(64px,17vw,104px)/.86 "Montserrat","Noto Sans JP",system-ui,sans-serif;letter-spacing:-.07em;text-transform:uppercase}
+.logo i{font-style:normal;color:#ED785B}
+.sub{margin:14px 0 30px;font-size:15px;font-weight:700;color:#4b5249;display:flex;align-items:center;gap:12px}
+.sub::before{content:"";width:34px;height:2px;border-radius:2px;background:#ED785B}
+.field{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid rgba(32,35,31,.14);border-radius:999px;padding:6px 6px 6px 22px;box-shadow:0 14px 40px rgba(31,42,30,.08);transition:border-color .2s,box-shadow .2s}
+.field:focus-within{border-color:#20231F;box-shadow:0 14px 40px rgba(31,42,30,.12)}
+.field.bad{border-color:#ED785B;animation:shake .42s}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;font-weight:600;line-height:1.2;font-family:inherit;color:#20231F;padding:12px 0;letter-spacing:.02em}
+.field input::placeholder{color:#9aa296;font-weight:500}
+.field .at{font-size:13.5px;font-weight:700;color:#7b8378;white-space:nowrap}
+.go{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:#20231F;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .2s}
+.go:hover{background:#ED785B}.go:active{transform:scale(.94)}.go:disabled{opacity:.5;cursor:default}
+.go svg{width:20px;height:20px}
+.msg{min-height:1.6em;margin:14px 6px 0;font-size:14px;font-weight:500;color:#4b5249;line-height:1.6}
+.msg.err{color:#c7472b;font-weight:700}
+.dots{display:flex;gap:6px;margin:12px 8px 0}
+.dots b{width:7px;height:7px;border-radius:50%;background:rgba(32,35,31,.16)}
+.dots b.on{background:#ED785B}
+.blocked{display:none}
+.blocked h2{margin:0;font:800 clamp(44px,12vw,76px)/.92 "Montserrat","Noto Sans JP",system-ui,sans-serif;letter-spacing:-.05em;color:#ED785B}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.card>*{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}.card>*:nth-child(2){animation-delay:.07s}.card>*:nth-child(3){animation-delay:.14s}.card>*:nth-child(4){animation-delay:.2s}}
+@media (prefers-reduced-motion:reduce){.field.bad{animation:none}}
+
+.field .at{font-size:12.5px}
+@media (max-width:400px){.field{padding-left:16px}.field .at{font-size:11px}.field input{font-size:16px}}
+.code input{text-align:center;font-size:28px;font-weight:700;letter-spacing:.55em;padding-left:.55em;font-feature-settings:"tnum"}
+.code input::placeholder{letter-spacing:.35em;color:#c3c9bf}
+.step{display:none}.step.on{display:block}
+.note{margin:0 0 18px;font-size:14px;line-height:1.75;color:#4b5249}
+.note b{color:#20231F;word-break:break-all}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;margin:16px 6px 0;font-size:13.5px;font-weight:700}
+.lnk{background:none;border:0;padding:0;font:inherit;color:#20231F;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lnk:disabled{color:#9aa296;text-decoration:none;cursor:default}
+.timer{margin-left:auto;font-feature-settings:"tnum";color:#7b8378}
+</style></head><body>
+<!--muscle-email-gate-->
+<div class="bg"></div>
+<div id="pwgate">
+  <div class="brand"><img src="icon-192.png" alt="">西大和学園 中等部41期</div>
+  <div class="stage"><div class="card">
+    <h1 class="logo">Muscle<i>.</i></h1>
+    <div class="sub">英単語帳 マス単</div>
+    <div>
+      <div class="step on" id="eg-s1">
+        <p class="note">学校のメールアドレスに、認証コードを送ります。</p>
+        <div class="field" id="eg-f1"><input id="eg-id" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="ID(@の前)" aria-label="学校のメールアドレスの@より前"><span class="at">@edu.nishiyamato.ed.jp</span><button id="eg-send" class="go" type="button" aria-label="コードを送る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <p class="msg" id="eg-m1"></p>
+      </div>
+      <div class="step" id="eg-s2">
+        <p class="note"><b id="eg-addr"></b> に6桁のコードを送りました。5分以内に入力してください。届かないときは迷惑メールも見てください。</p>
+        <div class="field code" id="eg-f2"><input id="eg-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="認証コード"><button id="eg-ok" class="go" type="button" aria-label="入る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <p class="msg" id="eg-m2"></p>
+        <div class="row"><button class="lnk" id="eg-resend" type="button">コードを再送する</button><button class="lnk" id="eg-back" type="button">アドレスを変更</button><span class="timer" id="eg-timer"></span></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+<script>
+(function(){
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+var DOMAIN='edu.nishiyamato.ed.jp',STORE='mt_key',$=function(i){return document.getElementById(i)};
+var g=$('pwgate'),idI=$('eg-id'),codeI=$('eg-code'),m1=$('eg-m1'),m2=$('eg-m2'),f1=$('eg-f1'),f2=$('eg-f2'),sendB=$('eg-send'),okB=$('eg-ok'),resB=$('eg-resend'),timerE=$('eg-timer');
+var curId='',expAt=0,coolAt=0,tick=null;
+function b64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function hex(h){var a=new Uint8Array(h.length/2);for(var i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);return a}
+function say(el,t,err){el.className='msg'+(err?' err':'');el.textContent=t||''}
+function bad(f){f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad')}
+function show(n){$('eg-s1').className='step'+(n===1?' on':'');$('eg-s2').className='step'+(n===2?' on':'')}
+async function open(){
+  g.classList.add('out');
+  setTimeout(function(){
+    window.location.href = '/app.html';
+  }, 380);
+}
+function clean(){var v=idI.value.toLowerCase();var a=v.indexOf('@');if(a>=0)v=v.slice(0,a);v=v.replace(/[^a-z0-9._-]/g,'');if(v!==idI.value)idI.value=v}
+idI.addEventListener('input',clean);
+idI.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+codeI.addEventListener('input',function(){codeI.value=codeI.value.replace(/\D/g,'').slice(0,6);if(codeI.value.length===6)verify()});
+codeI.addEventListener('keydown',function(e){if(e.key==='Enter')verify()});
+async function api(path,body){
+  var r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var j={};try{j=await r.json()}catch(e){}j.status=r.status;return j}
+var ERR={invalid_id:'@の前のIDを、半角の英数字・ピリオド・ハイフンで入力してください。',cooldown:'少し待ってから、もう一度お試しください。',rate_limit:'回数が多すぎます。しばらくしてからお試しください。',send_failed:'メールを送れませんでした。時間をおいてお試しください。',expired:'コードの有効期限が切れました。もう一度送ってください。',too_many:'間違いが多すぎます。コードを再送してください。',server:'サーバーの設定に問題があります。管理者に連絡してください。'};
+async function send(isResend){
+  clean();var re=isResend===true,id=re?curId:idI.value;
+  var mm=re?m2:m1,ff=re?f2:f1;
+  if(!id){bad(f1);say(m1,ERR.invalid_id,true);return}
+  sendB.disabled=true;resB.disabled=true;say(mm,'送信しています…');
+  try{
+    var j=await api('/api/request-code',{id:id});
+    if(j.ok){curId=id;$('eg-addr').textContent=id+'@'+DOMAIN;expAt=Date.now()+(j.ttl||300)*1000;coolAt=Date.now()+(j.cooldown||30)*1000;
+      codeI.value='';show(2);say(m2,'');say(m1,'');codeI.focus();startTick()}
+    else{bad(ff);say(mm,ERR[j.error]||'送信に失敗しました。',true)}
+  }catch(e){say(mm,'通信できませんでした。ネットワークを確認してください。',true)}
+  sendB.disabled=false;paintTimer();
+}
+function startTick(){clearInterval(tick);tick=setInterval(paintTimer,500);paintTimer()}
+function paintTimer(){
+  var left=Math.max(0,Math.round((expAt-Date.now())/1000));
+  timerE.textContent=left>0?'有効 '+Math.floor(left/60)+':'+('0'+left%60).slice(-2):'期限切れ';
+  var cd=Math.max(0,Math.ceil((coolAt-Date.now())/1000));
+  resB.disabled=cd>0;resB.textContent=cd>0?'再送まで '+cd+'秒':'コードを再送する';
+}
+async function verify(){
+  var c=codeI.value;if(c.length!==6)return;
+  okB.disabled=true;say(m2,'確認しています…');
+  try{
+    var j=await api('/api/verify-code',{id:curId,code:c});
+ if(j.ok){
+  try{localStorage.setItem(STORE,JSON.stringify({k:'ok',exp:Date.now()+(j.days||30)*864e5}))}catch(e){}
+  try{await open()}catch(e){say(m2,'ページを開けませんでした。管理者に連絡してください。',true);okB.disabled=false}
+      return}
+    bad(f2);codeI.value='';
+    say(m2,j.error==='wrong'?'コードが違います。あと'+j.left+'回まで入力できます。':(ERR[j.error]||'確認に失敗しました。'),true);
+  }catch(e){say(m2,'通信できませんでした。ネットワークを確認してください。',true)}
+  okB.disabled=false;codeI.focus();
+}
+sendB.addEventListener('click',function(){send()});
+okB.addEventListener('click',verify);
+resB.addEventListener('click',function(){send(true)});
+$('eg-back').addEventListener('click',function(){clearInterval(tick);show(1);say(m2,'');idI.focus()});
+try{var st=JSON.parse(localStorage.getItem(STORE)||'null');
+if(st&&st.k&&st.exp>Date.now()){open().catch(function(){try{localStorage.removeItem(STORE)}catch(e){}})}
+  else if(st){localStorage.removeItem(STORE)}}catch(e){}
+})();
+</script>
+</body></html>
