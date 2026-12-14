@@ -509,6 +509,19 @@ header.top>.hero{background:none!important;background-image:none!important;box-s
 @media(max-width:390px){#p-practice .question-count-card{padding:14px}#p-practice .question-count-controls{grid-template-columns:minmax(0,1fr) 76px;gap:10px}#p-practice .question-count-meta{display:grid}#p-practice .practice-interval{padding:12px}}
 @media(prefers-reduced-motion:reduce){#p-practice .mode,#p-practice #start,#p-practice .question-count-number,#p-practice .practice-interval-controls input{transition:none}}
 </style>
+<script>
+(function(){
+  var STORE = "STORE"; // ← 実際の変数名に置き換えてください（後述）
+  try {
+    var st = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!st || !st.k || st.exp < Date.now()) {
+      window.location.replace('/index.html');
+    }
+  } catch(e) {
+    window.location.replace('/index.html');
+  }
+})();
+</script>
 </head><body>
 
 <div id="muscle-loader" role="status" aria-label="MUSCLE vocabulary training is loading">
