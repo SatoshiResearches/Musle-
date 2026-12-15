@@ -522,6 +522,17 @@ header.top>.hero{background:none!important;background-image:none!important;box-s
   }
 })();
 </script>
+<script>
+document.documentElement.classList.add(new URLSearchParams(location.search).get('view')==='study'?'study-view':'intro-view');
+</script>
+<style id="separate-views">
+.intro-view body > nav.tabs,.intro-view body > main{display:none!important}
+.study-view header.top .mi-hero,.study-view header.top > .hero,.study-view header.top > .why,.study-view header.top > .pathways{display:none!important}
+.study-view header.top .head{margin-bottom:0}
+.study-view .study-home{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--ink);text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
+.study-view .study-home:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.intro-view .study-home{display:none}
+</style>
 </head><body>
 
 <div id="muscle-loader" role="status" aria-label="MUSCLE vocabulary training is loading">
@@ -1257,6 +1268,7 @@ body.sx-open #totop{display:none}
     <div><div class="school">NYG41</div><h1><span class="mtl">MUSCLE</span>英単語帳 <small class="nick">マス単</small></h1></div>
   </div>
 
+  <a class="study-home" href="/app.html">← トップに戻る</a>
   <section class="mi-hero" aria-labelledby="miHeroTitle">
     <div class="hero-copy">
       
@@ -1529,7 +1541,7 @@ function show(id){
   if(id==="index")renderIndex();
   if(id==="practice"){renderMastery();if(!session)idle()}
   if(["jukugo","eisaku","wayaku"].includes(id)){$("#doc").innerHTML=DATA.pages[id];if(id==="jukugo")addFilter()}
-  try{history.replaceState(null,"","#"+id)}catch(e){}
+  if(document.documentElement.classList.contains('study-view')){try{history.replaceState(null,"","#"+id)}catch(e){}}
   store.set("nw41-tab",id);
 }
 
@@ -1627,8 +1639,13 @@ $("#hidemean").addEventListener("change",e=>document.body.classList.toggle("hide
 $("#detail").checked=store.get("nw41-detail",false);document.body.classList.toggle("compact",!$("#detail").checked);
 $("#detail").addEventListener("change",e=>{store.set("nw41-detail",e.target.checked);document.body.classList.toggle("compact",!e.target.checked)});
 const toMain=()=>{const m=document.querySelector("main");window.scrollTo({top:m.getBoundingClientRect().top+scrollY-(innerWidth>820?50:8),behavior:"smooth"})};
-$("#go-prac").onclick=()=>{show("practice");toMain()};
-$("#go-list").onclick=()=>{show("list");toMain()};
+function openStudy(tab,stage){
+  const url=new URL('/app.html',location.origin);url.searchParams.set('view','study');
+  if(stage)url.searchParams.set('stage',stage);
+  url.hash=tab;location.assign(url.href);
+}
+$("#go-prac").onclick=()=>openStudy('practice');
+$("#go-list").onclick=()=>openStudy('list');
 
 /* practice */
 const MODES=[{id:"card",t:"暗記カード",d:"めくって自己判定"},{id:"mc",t:"4択 英→日",d:"意味を選ぶ"},{id:"mcr",t:"4択 日→英",d:"単語を選ぶ"},{id:"spell",t:"スペル",d:"意味から書く"},{id:"cloze",t:"例文穴埋め",d:"例文に入る語を書く"},{id:"der",t:"派生語",d:"元の語から形を変えて書く"}];
@@ -1824,8 +1841,13 @@ document.addEventListener("keydown",e=>{
 
 function addFilter(){const d=document.createElement("div");d.className="filterline";d.innerHTML='<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="jq" type="search" placeholder="熟語を検索(例: take, 考慮)" aria-label="熟語を検索"></label>';$("#doc").prepend(d);const pb=document.createElement("button");pb.className="btn primary";pb.style.margin="0 0 14px";pb.textContent="熟語・構文を練習する(4択・穴埋め・カード)";pb.onclick=()=>{show("practice");$("#range").value="jk";if(mode==="spell"){mode="mc";buildModes()}};d.after(pb);$("#jq").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();$("#doc").querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.textContent.toLowerCase().includes(q))})}
 
-const startTab=(location.hash||"").slice(1)||store.get("nw41-tab","list");
+const startTab=(location.hash||"").slice(1)||"list";
 show(startTab);
+const requestedStage=new URLSearchParams(location.search).get('stage');
+if(cur==='list' && ['1','2','3'].includes(requestedStage)){
+  const stageButton=$("#rankseg").querySelector(`[data-v="${requestedStage}"]`);
+  if(stageButton)stageButton.click();
+}
 </script>
 
 <script>
@@ -1837,6 +1859,7 @@ function cur(){var a=root.getAttribute('data-theme');if(a)return a;return matchM
 var b=document.createElement('button');b.type='button';b.id='sx-open';b.className='sxbtn';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Open settings');
 b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M10.08 4.85 L10.45 1.62 L13.55 1.62 L13.92 4.85 L15.70 5.59 L18.25 3.56 L20.44 5.75 L18.41 8.30 L19.15 10.08 L22.38 10.45 L22.38 13.55 L19.15 13.92 L18.41 15.70 L20.44 18.25 L18.25 20.44 L15.70 18.41 L13.92 19.15 L13.55 22.38 L10.45 22.38 L10.08 19.15 L8.30 18.41 L5.75 20.44 L3.56 18.25 L5.59 15.70 L4.85 13.92 L1.62 13.55 L1.62 10.45 L4.85 10.08 L5.59 8.30 L3.56 5.75 L5.75 3.56 L8.30 5.59 Z M15.20 12.00 a3.20 3.20 0 1 0 -6.40 0 a3.20 3.20 0 1 0 6.40 0 Z"/></svg><span>Settings</span>';
 head.appendChild(b);
+var home=document.querySelector('.study-home');if(home)head.insertBefore(home,b);
 var m=document.createElement('div');m.className='sxm';m.hidden=true;
 m.innerHTML='<div class="sxm-bd" data-close></div><div class="sxm-card" role="dialog" aria-modal="true" aria-labelledby="sx-title"><div class="sxm-head"><h2 id="sx-title">Settings</h2><button type="button" class="sxm-x" id="sx-close" aria-label="Close settings">✕</button></div><div class="sxm-row"><div class="sxm-lbl">Theme</div><div class="seg" role="radiogroup" aria-label="Theme" id="sx-theme"><button type="button" role="radio" data-v="light">☀️ Light</button><button type="button" role="radio" data-v="dark">🌙 Dark</button></div><p class="sxm-hint">Your choice is saved in this browser.</p></div>'
 +'<div class="sxm-row"><div class="sxm-lbl">発音の音量</div><div class="sxm-vol"><input type="range" id="sx-vol" min="0" max="100" step="5" aria-label="発音の音量"><output id="sx-volv"></output><button type="button" class="sxm-mini" id="sx-vtest">🔊 テスト</button></div></div>'
@@ -1966,10 +1989,8 @@ chk();
     $('.pathways')?.addEventListener('click',e=>{
       const button=e.target.closest('[data-stage]');if(!button)return;
       const value=button.dataset.stage;
-      if(value==='practice'){$('#go-prac')?.click();return;}
-      $('#go-list')?.click();
-      const stageButton=$(`#rankseg [data-v="${value}"]`);
-      if(stageButton)stageButton.click();
+      if(value==='practice'){openStudy('practice');return;}
+      openStudy('list',value);
     });
 
     const rail=$('#pathwayRail');
