@@ -1,1 +1,1 @@
-All rights are attributed to 2026 Jake.
+©️All rights are attributed to 2026 Jake.
