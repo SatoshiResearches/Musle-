@@ -124,7 +124,7 @@ async function verify(){
   try{
     var j=await api('/api/verify-code',{id:curId,code:c});
  if(j.ok){
-  try{localStorage.setItem(STORE,JSON.stringify({k:'ok',exp:Date.now()+(j.days||30)*864e5}))}catch(e){}
+  try{localStorage.setItem(STORE,JSON.stringify({k:j.key,exp:Date.now()+(j.days||30)*864e5}))}catch(e){}
   try{await open()}catch(e){say(m2,'ページを開けませんでした。管理者に連絡してください。',true);okB.disabled=false}
       return}
     bad(f2);codeI.value='';
