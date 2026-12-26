@@ -1748,9 +1748,9 @@ function ask(){
   if(mode==="mc"||mode==="mcr"){
     const opts=shuffle([w,...distractors(w,mode==="mc"?"mean":"w")]);
     const q=mode==="mc"?`<div class="qk">意味を選んでください</div><div class="qword">${esc(w.w)}</div><div class="ipa">${esc(w.ipa)}</div>`:`<div class="qk">英語を選んでください</div><div class="qmean">${esc(qm(w))}</div><div class="ipa">${esc(w.pos)}</div>`;
-    $("#stage").innerHTML=head()+`<div class="qcard">${q}<div class="opts">${opts.map((o,i)=>`<button class="opt ${mode==="mcr"?"lat":""}" data-id="${esc(o.id)}"><span class="k">${i+1}</span>${(mode==="mc"?esc(qm(o)):esc(o.w))}</button>`).join("")}</div><div id="fb"></div></div><div class="kbd">1〜4キーでも選べます</div>`;
+    $("#stage").innerHTML=head()+`<div class="qcard">${q}<div class="opts">${opts.map((o,i)=>`<button class="opt ${mode==="mcr"?"lat":""}" data-id="${esc(o.id)}"><span class="k">${i+1}</span>${(mode==="mc"?esc(qm(o)):esc(o.w))}</button>`).join("")}<button class="opt idk"><span class="k">5</span>わからない</button></div><div id="fb"></div></div><div class="kbd">1〜5キーでも選べます</div>`;
     document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-      const good=b.dataset.id===w.id;document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.id===w.id)x.classList.add("right")});if(!good)b.classList.add("wrong");
+      const good=b.dataset.id===w.id;document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.id===w.id)x.classList.add("right")});if(!good&&b.dataset.id)b.classList.add("wrong");
       feedback(good,w);
     });return;
   }
@@ -1816,7 +1816,7 @@ function finish(){document.body.classList.remove("inquiz");
 document.addEventListener("keydown",e=>{
   if(cur!=="practice"||!session||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(mode==="card"&&$("#flip")){if(e.key===" "){e.preventDefault();$("#flip").classList.toggle("on")}if(e.key==="ArrowRight")$("#yes").click();if(e.key==="ArrowLeft")$("#no").click()}
-  if((mode==="mc"||mode==="mcr")&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll(".opt")[+e.key-1];if(b&&!b.disabled)b.click()}
+  if((mode==="mc"||mode==="mcr")&&/^[1-5]$/.test(e.key)){const b=document.querySelectorAll(".opt")[+e.key-1];if(b&&!b.disabled)b.click()}
   if(e.key==="Enter"&&$("#next")){e.preventDefault();$("#next").click()}
 });
 
@@ -1829,7 +1829,7 @@ show(startTab);
 <script>
 (function(){try{
 var head=document.querySelector('header.top .head');if(!head||document.getElementById('sx-open'))return;
-var root=document.documentElement,KEY='mt-theme';
+var root=document.documentElement,KEY='mt-theme-v2';
 try{var s=localStorage.getItem(KEY);if(s==='light'||s==='dark')root.setAttribute('data-theme',s)}catch(e){}
 function cur(){var a=root.getAttribute('data-theme');if(a)return a;return matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}
 var b=document.createElement('button');b.type='button';b.id='sx-open';b.className='sxbtn';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','Open settings');
@@ -2111,11 +2111,17 @@ chk();
 </script>
 
 <!--light-gear-patch-->
-<meta name="color-scheme" content="light">
 <style id="light-gear-patch">
-:root{color-scheme:light!important}
-/* mode (Theme) setting removed */
-#sx-theme,#sx-theme+.sxm-hint{display:none!important}
+.opt.idk{border-style:dashed;color:var(--sub)}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) .mi-hero{--hero-ink:#f0f2ec;--hero-sub:#b7c0b4;background:linear-gradient(135deg,#1b2233,#141b2b)}
+:root:not([data-theme="light"]) .mi-hero:before{opacity:.12}
+:root:not([data-theme="light"]) .allinone .aio-all,:root:not([data-theme="light"]) .allinone .aio-dot{color:#f0f2ec}
+}
+/* dark: hero */
+:root[data-theme="dark"] .mi-hero{--hero-ink:#f0f2ec;--hero-sub:#b7c0b4;background:linear-gradient(135deg,#1b2233,#141b2b)}
+:root[data-theme="dark"] .mi-hero:before{opacity:.12}
+:root[data-theme="dark"] .allinone .aio-all,:root[data-theme="dark"] .allinone .aio-dot{color:#f0f2ec}
 /* settings = gear icon only; spins on hover */
 .sxbtn{width:42px;height:42px;padding:0!important;gap:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center}
 .sxbtn span{display:none!important}
@@ -2130,14 +2136,7 @@ chk();
 </style>
 <script>
 (function(){
-  var root=document.documentElement;
-  function force(){if(root.getAttribute('data-theme')!=='light')root.setAttribute('data-theme','light')}
-  force();
-  try{localStorage.setItem('mt-theme','light')}catch(e){}
-  try{new MutationObserver(force).observe(root,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
   function tidy(){
-    var t=document.getElementById('sx-theme');
-    if(t){var row=t.closest('.sxm-row');if(row)row.remove();else t.remove()}
     var b=document.getElementById('sx-open');
     if(b){var sp=b.querySelector('span');if(sp)sp.remove();b.setAttribute('aria-label','設定')}
   }
