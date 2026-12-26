@@ -384,6 +384,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 35px;color:var(--muted);fon
 <style id="muscle-performance-optimization">
 /* Keep the card design and hover transitions, while skipping off-screen layout/paint. */
 #rows>.entry{content-visibility:auto;contain-intrinsic-size:auto 190px;}
+.compact #rows>.entry{contain-intrinsic-size:auto 90px}
 #rows-sentinel{height:2px;min-height:2px;pointer-events:none;}
 @keyframes mi-word-arrive{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .entry.mi-row-enter{animation:mi-word-arrive .44s cubic-bezier(.2,.75,.25,1) both;}
@@ -1568,15 +1569,6 @@ function listItems(){
 }
 const LIST_BATCH_SIZE=100;
 let listRowsData=[],listRowsRendered=0,listRowsLast=null,listRowsLastSet=null;
-let listBatchObserver=null;
-if('IntersectionObserver' in window){
-  listBatchObserver=new IntersectionObserver(entries=>{
-    if(!entries.some(entry=>entry.isIntersecting))return;
-    const sentinel=$("#rows-sentinel");
-    if(sentinel){listBatchObserver.unobserve(sentinel);sentinel.remove();}
-    renderListBatch();
-  },{rootMargin:'900px 0px'});
-}
 function renderListBatch(){
   const rows=$("#rows");
   const start=listRowsRendered,end=Math.min(start+LIST_BATCH_SIZE,listRowsData.length);
@@ -1597,18 +1589,15 @@ function renderListBatch(){
   const entering=[...template.content.querySelectorAll('.entry')].slice(0,10);
   rows.appendChild(template.content);
   if(entering.length){requestAnimationFrame(()=>entering.forEach(card=>{card.classList.add('mi-row-enter');card.addEventListener('animationend',()=>card.classList.remove('mi-row-enter'),{once:true})}))}
-  if(end<listRowsData.length&&listBatchObserver){const sentinel=document.createElement('div');sentinel.id='rows-sentinel';sentinel.setAttribute('aria-hidden','true');rows.appendChild(sentinel);listBatchObserver.observe(sentinel)}
 }
 function renderList(){
   renderWall();
   const rows=$("#rows");
-  if(listBatchObserver){const oldSentinel=$("#rows-sentinel");if(oldSentinel)listBatchObserver.unobserve(oldSentinel);listBatchObserver.disconnect();}
   rows.innerHTML='';
   listRowsData=listItems();listRowsRendered=0;listRowsLast=null;listRowsLastSet=null;
   $("#count").textContent=listRowsData.length+" 語";
   if(!listRowsData.length){rows.innerHTML='<div class="empty">条件に合う語がありません。検索語や絞り込みを変えてください。</div>';return}
-  renderListBatch();
-  if(!listBatchObserver){while(listRowsRendered<listRowsData.length)renderListBatch()}
+  while(listRowsRendered<listRowsData.length)renderListBatch();
 }
 $("#rows").addEventListener("click",e=>{
   const row=e.target.closest(".entry");if(!row)return;const w=W.concat(TK).find(x=>x.id===row.dataset.id);
