@@ -1,10 +1,9 @@
-// Env: GROQ_API_KEY (required), GROQ_MODEL , CONTENT_KEY
 const crypto=require('crypto');
 const {cmd}=require('../lib/redis');
 const U=require('../lib/util');
 
-const MAX_CHARS=3000;           // max length of the student's text
-const IP_PER_HOUR=40;           // requests per IP per hour
+const MAX_CHARS=3000;
+const IP_PER_HOUR=40;
 const GLOBAL_PER_DAY=parseInt(process.env.JAKE_DAILY_LIMIT||'3000',10);
 const MODELS=()=>[process.env.GROQ_MODEL||'openai/gpt-oss-120b','qwen/qwen3.8-27b','openai/gpt-oss-20b'].filter((m,i,a)=>a.indexOf(m)===i);
 
