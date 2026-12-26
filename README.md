@@ -1,1 +1,3 @@
-©️All rights are attributed to Jake. co-developed by @SatoshiResearches
+©️All rights are attributed to Jake. 
+Developed by @SatoshiResearches;
+Co-developed by @Shiratae, @minimal41(じぃ)
