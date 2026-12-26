@@ -1429,7 +1429,7 @@ const MAIN=W.filter(w=>!w.tagi), TAGI=W.filter(w=>w.tagi), JK=DATA.idioms||[], T
 const POSN={"名":"名詞","形":"形容詞","動":"動詞","副":"副詞"};
 const DER=(()=>{const out=[];W.concat(TK).forEach(b=>{if(!b.der)return;const parts=b.der.split(/\s*\/\s*/).map(x=>{const m=/^([A-Za-z][A-Za-z'\-]*)\s*(名|形|動|副)\s*(.*)$/.exec(x.trim());if(!m)return null;let rest=m[3].trim(),note="";rest=rest.replace(/[(（]([^)）]*)[)）]/g,(a,g)=>{note=g;return""}).trim();return {f:m[1],p:m[2],m:rest,note}}).filter(x=>x&&x.f.toLowerCase()!==b.w.toLowerCase());
   parts.forEach(x=>{const same=parts.filter(y=>y.p===x.p).map(y=>y.f.toLowerCase());out.push({id:"d:"+b.id+":"+x.f,w:x.f,pos:POSN[x.p],mean:x.m,note:x.note,ipa:"",ex:"",ja:"",dv:true,base:b,acc:x.m?[x.f.toLowerCase()]:same,st:b.st,grp:b.grp,wr:b.wr,tk:false,tagi:b.tagi})})});return out})();
-MAIN.forEach((w,i)=>w.no=i+1); TAGI.forEach((w,i)=>w.no=MAIN.length+i+1);
+MAIN.forEach((w,i)=>w.no=i+1); TAGI.forEach((w,i)=>w.no=MAIN.length+i+1); TK.forEach(w=>w.no+=MAIN.length); /* 東京阪プラスは STAGE 3 の続き番号 */
 const GYMEN={1:"FOUNDATION",2:"STRENGTH",3:"POWER"};{const c={};MAIN.forEach(w=>{c[w.st]=(c[w.st]||0)+1;w.set=Math.floor((c[w.st]-1)/20)+1});const st={};MAIN.forEach(w=>{const k=w.st+"-"+w.set;if(!st[k])st[k]=[w.no,w.no];st[k][1]=w.no});MAIN.forEach(w=>{const r=st[w.st+"-"+w.set];w.setr=String(r[0]).padStart(4,"0")+"–"+String(r[1]).padStart(4,"0")})}
 const TOPN=Object.fromEntries(DATA.topics.map(([k,j])=>[k,j]));let topic=DATA.topics[0][0];
 const TABS=[{id:"list",label:"単語 STAGE 1〜3",n:MAIN.length},{id:"tk",label:"東京阪プラス",n:TK.length},{id:"tagi",label:"多義語",n:TAGI.length},{id:"topic",label:"分野別",n:MAIN.length},{id:"index",label:"索引 A–Z"},{id:"practice",label:"練習"},{id:"jukugo",label:"熟語"},{id:"eisaku",label:"英作文"},{id:"wayaku",label:"和文英訳"}];
@@ -1499,7 +1499,7 @@ function entry(w){
 }
 
 function tkentry(w){
-  return `<div class="entry" data-id="${esc(w.id)}"><div><div class="idx">P${String(w.no).padStart(3,"0")}</div>${lvDots(w.id)}</div>
+  return `<div class="entry" data-id="${esc(w.id)}"><div><div class="idx">${String(w.no).padStart(4,"0")}</div>${lvDots(w.id)}</div>
   <div><div class="hw">${esc(w.w)}${wrm(w)}<button class="spk" aria-label="${esc(w.w)} を発音">${SPK}</button></div><div class="ipa">${esc(w.ipa)}</div>${yrs(w)}</div>
   <div class="def"><div>${posHtml(w.pos,w.cnt)}<span class="mean">${mf(w.mean)}</span></div>${altHtml(w)}</div>
   <div class="ex"><div class="en">${exHtml(w)}</div><div class="jp">${esc(w.ja)}</div></div></div>`;
@@ -1649,7 +1649,7 @@ const ALLW=()=>W.concat(TK,JK,DER);let _AM=null;const AMAP=()=>_AM||(_AM=new Map
 // Practice controls: keep the interval independent from the vocabulary-list filters.
 const practiceNo=w=>Number(w&&w.no)||(w&&w.base?Number(w.base.no):0)||0;
 const PRACTICE_NO_MAX=ALLW().reduce((mx,w)=>Math.max(mx,practiceNo(w)),1);
-const PRACTICE_INTERVAL_KEY="nw41-practice-interval", PRACTICE_COUNT_KEY="nw41-practice-count";
+const PRACTICE_INTERVAL_KEY="nw41-practice-interval-v2", PRACTICE_COUNT_KEY="nw41-practice-count";
 const practiceFromEl=$("#practice-from"), practiceToEl=$("#practice-to"), questionSlider=$("#question-slider"), questionNumber=$("#num");
 const savedPracticeInterval=store.get(PRACTICE_INTERVAL_KEY,null);
 let practiceBounds={from:1,to:PRACTICE_NO_MAX}, practiceIntervalValid=true, practiceAvailable=0;
@@ -1827,7 +1827,7 @@ head.appendChild(b);
 var m=document.createElement('div');m.className='sxm';m.hidden=true;
 m.innerHTML='<div class="sxm-bd" data-close></div><div class="sxm-card" role="dialog" aria-modal="true" aria-labelledby="sx-title"><div class="sxm-head"><h2 id="sx-title">Settings</h2><button type="button" class="sxm-x" id="sx-close" aria-label="Close settings">✕</button></div><div class="sxm-row"><div class="sxm-lbl">Theme</div><div class="seg" role="radiogroup" aria-label="Theme" id="sx-theme"><button type="button" role="radio" data-v="light">☀️ Light</button><button type="button" role="radio" data-v="dark">🌙 Dark</button></div><p class="sxm-hint">Your choice is saved in this browser.</p></div>'
 +'<div class="sxm-row"><div class="sxm-lbl">発音の音量</div><div class="sxm-vol"><input type="range" id="sx-vol" min="0" max="100" step="5" aria-label="発音の音量"><output id="sx-volv"></output><button type="button" class="sxm-mini" id="sx-vtest">🔊 テスト</button></div></div>'
-+'<div class="sxm-row"><div class="sxm-lbl">表示する単語の番号</div><div class="sxm-rng"><input type="number" id="sx-from" min="1" inputmode="numeric" placeholder="最初" aria-label="開始番号"><span>〜</span><input type="number" id="sx-to" min="1" inputmode="numeric" placeholder="最後" aria-label="終了番号"></div><div class="sxm-act"><button type="button" class="sxm-mini" id="sx-rreset">全部表示に戻す</button></div><p class="sxm-hint" id="sx-rhint">空欄なら全部表示します。例：1〜100。単語一覧タブに反映されます（東京阪・多義語タブはそれぞれのタブ内の番号）。</p></div>'
++'<div class="sxm-row"><div class="sxm-lbl">表示する単語の番号</div><div class="sxm-rng"><input type="number" id="sx-from" min="1" inputmode="numeric" placeholder="最初" aria-label="開始番号"><span>〜</span><input type="number" id="sx-to" min="1" inputmode="numeric" placeholder="最後" aria-label="終了番号"></div><div class="sxm-act"><button type="button" class="sxm-mini" id="sx-rreset">全部表示に戻す</button></div><p class="sxm-hint" id="sx-rhint">空欄なら全部表示します。例：1〜100。単語一覧タブに反映されます（東京阪プラス・多義語タブも画面に表示される番号で指定）。</p></div>'
 +'<div class="sxm-row"><div class="sxm-lbl">発音の音声（遅い時はここで変更）</div><select id="sx-vx" aria-label="発音の音声"></select><p class="sxm-hint">「自動」は端末内蔵の音声を優先し、反応が速くなります。</p></div>'
 +'<div class="sxm-row"><div class="sxm-lbl">日本語フォント</div><select id="sx-fj" aria-label="日本語フォント"></select></div>'
 +'<div class="sxm-row"><div class="sxm-lbl">英単語フォント</div><select id="sx-fl" aria-label="英単語フォント"></select></div></div>';
