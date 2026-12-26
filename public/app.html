@@ -1385,6 +1385,10 @@ body.sx-open #totop{display:none}
         <h3>Practice Settings</h3>
         <div class="field review" id="review"></div>
         <div class="field"><span class="lbl">MODE</span><div class="modes" id="modes"></div></div>
+        <div class="field" id="hint-field" role="group" aria-labelledby="hint-title" hidden><span class="lbl" id="hint-title">ヒント表示</span><div class="hint-opts">
+          <label class="toggle"><input type="checkbox" id="hint-first"> 頭文字</label>
+          <label class="toggle"><input type="checkbox" id="hint-len"> 文字数</label>
+        </div></div>
         <div class="field"><label for="range">範囲</label><select id="range"></select></div>
         <div class="field"><label for="ord">出題順</label><select id="ord"><option value="rand">ランダム</option><option value="seq">番号順(頻度順)</option></select></div>
         <section class="field question-count-card" aria-labelledby="question-count-title">
@@ -1406,7 +1410,7 @@ body.sx-open #totop{display:none}
             <span class="practice-interval-dash" aria-hidden="true">—</span>
             <label for="practice-to">To<input id="practice-to" type="number" min="1" step="1" inputmode="numeric" aria-label="Vocabulary number To"></label>
           </div>
-          <p class="practice-interval-help">番号の範囲を指定します。From が To を超えないよう自動調整されます。</p>
+          <p class="practice-interval-help" id="practice-interval-help" aria-live="polite">番号の範囲を指定します。</p>
         </div>
         <label class="toggle" style="margin-bottom:14px"><input type="checkbox" id="skipdone" checked> 未習得のみ</label>
         <button class="btn primary wide" id="start">START</button>
@@ -1620,11 +1624,18 @@ $("#go-list").onclick=()=>{show("list");toMain()};
 /* practice */
 const MODES=[{id:"card",t:"暗記カード",d:"めくって自己判定"},{id:"mc",t:"4択 英→日",d:"意味を選ぶ"},{id:"mcr",t:"4択 日→英",d:"単語を選ぶ"},{id:"spell",t:"スペル",d:"意味から書く"},{id:"cloze",t:"例文穴埋め",d:"例文に入る語を書く"},{id:"der",t:"派生語",d:"元の語から形を変えて書く"}];
 let mode=store.get("nw41-mode","mc");
-function buildModes(){$("#modes").innerHTML=MODES.map(m=>`<button class="mode" type="button" aria-pressed="${m.id===mode}" data-v="${m.id}"><b>${m.t}</b><span>${m.d}</span></button>`).join("");$("#modes").querySelectorAll(".mode").forEach(b=>b.onclick=()=>{mode=b.dataset.v;store.set("nw41-mode",mode);buildModes();refreshPracticeCount()})}
+/* spelling hints: first letter / letter count can be switched independently, even mid-question */
+const HINT=Object.assign({first:true,len:true},store.get("nw41-hint",{}));
+function hintText(t,blank){const n=t.length;
+  if(blank)return HINT.len?(HINT.first?t[0]:"_")+"\u2009_".repeat(n-1):HINT.first?t[0]:"\u00a0";
+  return HINT.len?(HINT.first?t[0]:"_")+" _".repeat(n-1)+`(${n}文字)`:HINT.first?t[0]+"…":""}
+const hintSpan=(t,blank)=>`<span class="${blank?"blank":"hint-t"}" data-hint="${esc(t)}">${esc(hintText(t,blank))}</span>`;
+[["#hint-first","first"],["#hint-len","len"]].forEach(([sel,k])=>{const c=$(sel);c.checked=HINT[k];c.addEventListener("change",()=>{HINT[k]=c.checked;store.set("nw41-hint",HINT);document.querySelectorAll("#stage [data-hint]").forEach(e=>e.textContent=hintText(e.dataset.hint,e.classList.contains("blank")))})});
+function buildModes(){$("#hint-field").hidden=!["spell","cloze","der"].includes(mode);$("#modes").innerHTML=MODES.map(m=>`<button class="mode" type="button" aria-pressed="${m.id===mode}" data-v="${m.id}"><b>${m.t}</b><span>${m.d}</span></button>`).join("");$("#modes").querySelectorAll(".mode").forEach(b=>b.onclick=()=>{mode=b.dataset.v;store.set("nw41-mode",mode);buildModes();refreshPracticeCount()})}
 buildModes();
 const RANGES=[["1","STAGE 1(1〜260位)"],["2","STAGE 2"],["12","STAGE 1+2"],["3","STAGE 3"],["wr","書けるようにしたい語(STAGE 1〜3)"],["tk","東大・京大・阪大プラス"],["tagi","多義語"],["jk","熟語・構文(すべて)"],["jkV","熟語:動詞の熟語"],["jkA","熟語:be＋形容詞＋前置詞"],["jkP","熟語:前置詞句・つなぎ"],["jkNC","熟語:名詞の表現・構文"],["weak","苦手な語(これまでに間違えた語)"],["lastmiss","前回の練習で間違えた語"],["all","すべて"]];
 $("#range").innerHTML=RANGES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
-$("#range").value=store.get("nw41-range","1");if(!$("#range").value)$("#range").value="1";
+$("#range").value=store.get("nw41-range-v2","all");if(!$("#range").value)$("#range").value="all";
 let missed=store.get("nw41-missed",[]);
 $("#ord").value=store.get("nw41-ord","rand");
 function pool(r){if(mode==="der"){if(r==="weak")return DER.filter(w=>missed.includes(w.id));if(r==="lastmiss")return lastMiss().filter(w=>w.dv);if(r==="jk"||r.startsWith("jk"))return[];const ids=new Set(pool0(r).map(w=>w.id));return DER.filter(d=>ids.has(d.base.id))}
@@ -1649,7 +1660,7 @@ const ALLW=()=>W.concat(TK,JK,DER);let _AM=null;const AMAP=()=>_AM||(_AM=new Map
 // Practice controls: keep the interval independent from the vocabulary-list filters.
 const practiceNo=w=>Number(w&&w.no)||(w&&w.base?Number(w.base.no):0)||0;
 const PRACTICE_NO_MAX=ALLW().reduce((mx,w)=>Math.max(mx,practiceNo(w)),1);
-const PRACTICE_INTERVAL_KEY="nw41-practice-interval-v2", PRACTICE_COUNT_KEY="nw41-practice-count";
+const PRACTICE_INTERVAL_KEY="nw41-practice-interval-v3", PRACTICE_COUNT_KEY="nw41-practice-count-v2";
 const practiceFromEl=$("#practice-from"), practiceToEl=$("#practice-to"), questionSlider=$("#question-slider"), questionNumber=$("#num");
 const savedPracticeInterval=store.get(PRACTICE_INTERVAL_KEY,null);
 let practiceBounds={from:1,to:PRACTICE_NO_MAX}, practiceIntervalValid=true, practiceAvailable=0;
@@ -1659,7 +1670,9 @@ if(savedPracticeInterval&&Number.isInteger(Number(savedPracticeInterval.from))&&
 }
 practiceFromEl.min=practiceToEl.min="1";practiceFromEl.max=practiceToEl.max=String(PRACTICE_NO_MAX);
 practiceFromEl.value=String(practiceBounds.from);practiceToEl.value=String(practiceBounds.to);
-let selectedQuestionCount=Number(store.get(PRACTICE_COUNT_KEY,20));if(!Number.isInteger(selectedQuestionCount)||selectedQuestionCount<1)selectedQuestionCount=20;
+// null = follow the maximum; a number only once the user picks fewer questions.
+let questionCountPref=store.get(PRACTICE_COUNT_KEY,null);if(!Number.isInteger(questionCountPref)||questionCountPref<1)questionCountPref=null;
+let selectedQuestionCount=0;
 let questionCountValid=true;
 function eligiblePracticeQuestions(){
   if(!practiceIntervalValid)return [];
@@ -1670,8 +1683,7 @@ function eligiblePracticeQuestions(){
 }
 function refreshPracticeCount(){
   const p=eligiblePracticeQuestions();practiceAvailable=p.length;
-  if(practiceAvailable===0)selectedQuestionCount=0;
-  else if(!selectedQuestionCount||selectedQuestionCount>practiceAvailable)selectedQuestionCount=Math.min(20,practiceAvailable);
+  selectedQuestionCount=Math.min(questionCountPref??practiceAvailable,practiceAvailable);
   questionSlider.min=questionNumber.min=practiceAvailable?"1":"0";
   questionSlider.max=questionNumber.max=String(practiceAvailable);
   questionSlider.disabled=questionNumber.disabled=practiceAvailable===0;
@@ -1681,43 +1693,41 @@ function refreshPracticeCount(){
   $("#question-count-status").textContent=practiceIntervalValid?(practiceAvailable?practiceAvailable+" available":"No questions match these settings."):"Enter a valid From and To interval.";
   questionNumber.setAttribute("aria-invalid",questionCountValid?"false":"true");
   $("#start").disabled=!practiceIntervalValid||!questionCountValid;
-  if(practiceAvailable||!questionIntervalIsBeingEdited())store.set(PRACTICE_COUNT_KEY,selectedQuestionCount);
 }
-function questionIntervalIsBeingEdited(){return !practiceIntervalValid}
 function updatePracticeInterval(changed,finalize){
-  let from=Number(practiceFromEl.value),to=Number(practiceToEl.value);
-  if(practiceFromEl.value===""||practiceToEl.value===""||!Number.isInteger(from)||!Number.isInteger(to)){
-    practiceIntervalValid=false;practiceFromEl.setAttribute("aria-invalid",practiceFromEl.value===""||!Number.isInteger(from)?"true":"false");practiceToEl.setAttribute("aria-invalid",practiceToEl.value===""||!Number.isInteger(to)?"true":"false");
-    if(finalize){practiceFromEl.value=String(practiceBounds.from);practiceToEl.value=String(practiceBounds.to);practiceIntervalValid=true;practiceFromEl.setAttribute("aria-invalid","false");practiceToEl.setAttribute("aria-invalid","false")}
-    refreshPracticeCount();return;
-  }
-  from=Math.max(1,Math.min(PRACTICE_NO_MAX,from));to=Math.max(1,Math.min(PRACTICE_NO_MAX,to));
-  if(from>to){if(changed==="from")to=from;else from=to;}
-  practiceBounds={from,to};practiceIntervalValid=true;
-  practiceFromEl.value=String(from);practiceToEl.value=String(to);
-  practiceFromEl.setAttribute("aria-invalid","false");practiceToEl.setAttribute("aria-invalid","false");
-  store.set(PRACTICE_INTERVAL_KEY,practiceBounds);refreshPracticeCount();
+  const clamp=n=>Math.max(1,Math.min(PRACTICE_NO_MAX,n));
+  const read=el=>el.value!==""&&Number.isInteger(Number(el.value))?clamp(Number(el.value)):null;
+  // Only the edited field is ever rewritten; the other one stays exactly as the user left it.
+  if(finalize){const el=changed==="from"?practiceFromEl:practiceToEl;el.value=String(read(el)??practiceBounds[changed])}
+  const from=read(practiceFromEl),to=read(practiceToEl),reversed=from!==null&&to!==null&&from>to;
+  practiceIntervalValid=from!==null&&to!==null&&!reversed;
+  practiceFromEl.setAttribute("aria-invalid",from===null||reversed?"true":"false");
+  practiceToEl.setAttribute("aria-invalid",to===null||reversed?"true":"false");
+  const help=$("#practice-interval-help");help.classList.toggle("bad",reversed);
+  help.textContent=reversed?"From が To より大きくなっています。From を To 以下にしてください。":"番号の範囲を指定します。";
+  if(practiceIntervalValid){practiceBounds={from,to};store.set(PRACTICE_INTERVAL_KEY,practiceBounds)}
+  refreshPracticeCount();
 }
 function setQuestionCount(value){
   if(!Number.isFinite(value)||!Number.isInteger(value)){questionCountValid=false;questionNumber.setAttribute("aria-invalid","true");$("#start").disabled=true;$("#question-count-status").textContent="Enter a whole number of questions.";return;}
   questionCountValid=true;
-  selectedQuestionCount=practiceAvailable?Math.max(1,Math.min(practiceAvailable,value)):0;
+  if(practiceAvailable){questionCountPref=value>=practiceAvailable?null:Math.max(1,value);store.set(PRACTICE_COUNT_KEY,questionCountPref)}
   refreshPracticeCount();
 }
 practiceFromEl.addEventListener("input",()=>updatePracticeInterval("from",false));practiceFromEl.addEventListener("change",()=>updatePracticeInterval("from",true));
 practiceToEl.addEventListener("input",()=>updatePracticeInterval("to",false));practiceToEl.addEventListener("change",()=>updatePracticeInterval("to",true));
 questionSlider.addEventListener("input",()=>setQuestionCount(Number(questionSlider.value)));
 questionNumber.addEventListener("input",()=>{if(questionNumber.value.trim()===""){questionCountValid=false;questionNumber.setAttribute("aria-invalid","true");$("#start").disabled=true;$("#question-count-status").textContent="Enter a whole number of questions.";return}setQuestionCount(Number(questionNumber.value))});
-questionNumber.addEventListener("change",()=>{if(!questionCountValid)refreshPracticeCount()});
+questionNumber.addEventListener("change",()=>{if(!questionCountValid){questionCountValid=true;refreshPracticeCount()}});
 $("#range").addEventListener("change",refreshPracticeCount);$("#skipdone").addEventListener("change",refreshPracticeCount);$("#ord").addEventListener("change",refreshPracticeCount);
 refreshPracticeCount();
 function lastMiss(){const L=store.get("nw41-lastmiss",null);return L&&L.ids?L.ids.map(i=>AMAP().get(i)).filter(Boolean):[]}
 function lastSet(){const L=store.get("nw41-last",null);if(!L||!L.ids)return null;const m=new Map(ALLW().map(w=>[w.id,w]));const qs=L.ids.map(i=>m.get(i)).filter(Boolean);return qs.length?{...L,qs}:null}
 function replayLast(){const L=lastSet();if(!L)return;if(MODES.some(x=>x.id===L.mode)){mode=L.mode;store.set("nw41-mode",mode);buildModes()}session=newSess(shuffle(L.qs),L.retry);document.body.classList.add("inquiz");ask();$("#stage").scrollIntoView({block:"start"})}
-function idle(){$("#stage").innerHTML=`<div class="qcard"><div class="qk">PRACTICE</div><p class="qmean" style="font-family:var(--f-serif)">モードと範囲を選んで「はじめる」</p><p style="color:var(--sub);font-size:14px;max-width:46ch;margin:8px auto 0">おすすめは、STAGE 1 を4択で1周してから、間違えた語を「苦手な語」で暗記カード→スペルの順に回す方法です。範囲で「熟語・構文」を選ぶと、熟語の4択・例文穴埋め・暗記カードもできます。</p>${(()=>{const L=lastSet();if(!L)return"";const mt=(MODES.find(x=>x.id===L.mode)||{}).t||"";return `<div class="lastbox"><div class="lk">前回の練習</div><div class="lv2">${esc(mt)}・${L.qs.length}問${L.retry?"(間違えた語)":""}</div><button class="btn primary" onclick="replayLast()">前回の練習をもう一回</button></div>`})()}</div>`}
+function idle(){refreshPracticeCount();$("#stage").innerHTML=`<div class="qcard"><div class="qk">PRACTICE</div><p class="qmean" style="font-family:var(--f-serif)">モードと範囲を選んで「はじめる」</p><p style="color:var(--sub);font-size:14px;max-width:46ch;margin:8px auto 0">おすすめは、STAGE 1 を4択で1周してから、間違えた語を「苦手な語」で暗記カード→スペルの順に回す方法です。範囲で「熟語・構文」を選ぶと、熟語の4択・例文穴埋め・暗記カードもできます。</p>${(()=>{const L=lastSet();if(!L)return"";const mt=(MODES.find(x=>x.id===L.mode)||{}).t||"";return `<div class="lastbox"><div class="lk">前回の練習</div><div class="lv2">${esc(mt)}・${L.qs.length}問${L.retry?"(間違えた語)":""}</div><button class="btn primary" onclick="replayLast()">前回の練習をもう一回</button></div>`})()}</div>`}
 $("#start").onclick=()=>{
   if(!practiceIntervalValid||!questionCountValid){$("#question-count-status").textContent="Check the question count and vocabulary interval.";return}
-  store.set("nw41-range",$("#range").value);
+  refreshPracticeCount();store.set("nw41-range-v2",$("#range").value);
   let p=eligiblePracticeQuestions();
   store.set("nw41-ord",$("#ord").value);const n=selectedQuestionCount; let qs=$("#ord").value==="seq"?p.slice().sort((a,b)=>practiceNo(a)-practiceNo(b)):shuffle(p); qs=qs.slice(0,n);
   if(!qs.length){$("#stage").innerHTML=`<div class="qcard"><p class="qmean">出題できる語がありません</p><p style="color:var(--sub)">この範囲はすべて習得済みです。「習得済みの語は出さない」を外すと、もう一度練習できます。</p></div>`;return}
@@ -1743,15 +1753,15 @@ function ask(){
       feedback(good,w);
     });return;
   }
-  if((w.jk&&(mode==="cloze"||mode==="spell"))||(w.tk&&mode==="cloze")){const segs=[...w.exm.matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);const target=segs.join(" ");let k=0;const sent=esc(w.exm).replace(/\[\[(.+?)\]\]/g,(m,g)=>`<span class="blank">${esc(g[0])}${"\u2009_".repeat(g.length-1)}</span>`);
+  if((w.jk&&(mode==="cloze"||mode==="spell"))||(w.tk&&mode==="cloze")){const segs=[...w.exm.matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);const target=segs.join(" ");let k=0;const sent=esc(w.exm).replace(/\[\[(.+?)\]\]/g,(m,g)=>hintSpan(g,true));
     $("#stage").innerHTML=head()+`<div class="qcard"><div class="qk">${w.tk?"空所に入る語を書いてください":`空所に入る語句を順に書いてください(${esc(w.w)})`}</div><div class="qsent">${sent}</div><div class="jp" style="color:var(--sub)">${esc(w.ja)}</div><form class="answer" id="af"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="答え"><button class="btn primary">答える</button></form><div id="fb"></div></div>`;
     $("#ans").focus();$("#af").onsubmit=ev=>{ev.preventDefault();if($("#ans").disabled)return;const a=$("#ans").value.trim().toLowerCase().replace(/\s+/g," ");const good=a===target.toLowerCase();$("#ans").disabled=true;feedback(good,w,target)};return}
   if(mode==="der"||w.dv){const b=w.base;
-    $("#stage").innerHTML=head()+`<div class="qcard"><div class="qk">派生語を書いてください</div><div class="dbase"><span class="qword" style="font-size:30px">${esc(b.w)}</span><span class="dm">${esc(qm(b))}</span></div><div class="darrow">↓ <b>${esc(w.pos)}</b>にすると？</div>${w.mean?`<div class="qmean" style="font-size:20px">${esc(w.mean)}</div>`:""}<div class="hint">${esc(w.w[0])}${" _".repeat(w.w.length-1)}(${w.w.length}文字)</div><form class="answer" id="af"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="答え"><button class="btn primary">答える</button></form><div id="fb"></div></div>`;
+    $("#stage").innerHTML=head()+`<div class="qcard"><div class="qk">派生語を書いてください</div><div class="dbase"><span class="qword" style="font-size:30px">${esc(b.w)}</span><span class="dm">${esc(qm(b))}</span></div><div class="darrow">↓ <b>${esc(w.pos)}</b>にすると？</div>${w.mean?`<div class="qmean" style="font-size:20px">${esc(w.mean)}</div>`:""}<div class="hint">${hintSpan(w.w)}</div><form class="answer" id="af"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="答え"><button class="btn primary">答える</button></form><div id="fb"></div></div>`;
     $("#ans").focus();$("#af").onsubmit=ev=>{ev.preventDefault();if($("#ans").disabled)return;const a=$("#ans").value.trim().toLowerCase();const good=w.acc.includes(a)||a===w.w.toLowerCase();$("#ans").disabled=true;feedback(good,w,good?"":w.w)};return}
   const isCloze=mode==="cloze";let target=w.w.split(" / ")[0].replace(/\s+[AB](\s|$).*$/,"").trim(),sent="";
-  if(isCloze){const m=stemRx(w.w).exec(w.ex);target=m[1];sent=esc(w.ex.slice(0,m.index))+`<span class="blank">${esc(target[0])}${"\u2009_".repeat(target.length-1)}</span>`+esc(w.ex.slice(m.index+target.length))}
-  const q=isCloze?`<div class="qk">空所に入る語を書いてください</div><div class="qsent">${sent}</div><div class="jp" style="color:var(--sub)">${esc(w.ja)}</div>`:`<div class="qk">英語で書いてください</div><div class="qmean">${esc(qm(w))}</div><div class="ipa">${esc(w.pos)}</div><div class="hint">${esc(target[0])}${" _".repeat(target.length-1)}(${target.length}文字)</div>`;
+  if(isCloze){const m=stemRx(w.w).exec(w.ex);target=m[1];sent=esc(w.ex.slice(0,m.index))+hintSpan(target,true)+esc(w.ex.slice(m.index+target.length))}
+  const q=isCloze?`<div class="qk">空所に入る語を書いてください</div><div class="qsent">${sent}</div><div class="jp" style="color:var(--sub)">${esc(w.ja)}</div>`:`<div class="qk">英語で書いてください</div><div class="qmean">${esc(qm(w))}</div><div class="ipa">${esc(w.pos)}</div><div class="hint">${hintSpan(target)}</div>`;
   $("#stage").innerHTML=head()+`<div class="qcard">${q}<form class="answer" id="af"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="答え"><button class="btn primary">答える</button></form><div id="fb"></div></div>`;
   $("#ans").focus();
   $("#af").onsubmit=ev=>{ev.preventDefault();if($("#ans").disabled)return;const a=$("#ans").value.trim().toLowerCase().replace(/\s+/g," ");const good=a===target.toLowerCase();$("#ans").disabled=true;feedback(good,w,target)};
@@ -1809,7 +1819,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&$("#next")){e.preventDefault();$("#next").click()}
 });
 
-function addFilter(){const d=document.createElement("div");d.className="filterline";d.innerHTML='<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="jq" type="search" placeholder="熟語を検索(例: take, 考慮)" aria-label="熟語を検索"></label>';$("#doc").prepend(d);const pb=document.createElement("button");pb.className="btn primary";pb.style.margin="0 0 14px";pb.textContent="熟語・構文を練習する(4択・穴埋め・カード)";pb.onclick=()=>{show("practice");$("#range").value="jk";if(mode==="spell"){mode="mc";buildModes()}};d.after(pb);$("#jq").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();$("#doc").querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.textContent.toLowerCase().includes(q))})}
+function addFilter(){const d=document.createElement("div");d.className="filterline";d.innerHTML='<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="jq" type="search" placeholder="熟語を検索(例: take, 考慮)" aria-label="熟語を検索"></label>';$("#doc").prepend(d);const pb=document.createElement("button");pb.className="btn primary";pb.style.margin="0 0 14px";pb.textContent="熟語・構文を練習する(4択・穴埋め・カード)";pb.onclick=()=>{show("practice");$("#range").value="jk";if(mode==="spell"){mode="mc";buildModes()}refreshPracticeCount()};d.after(pb);$("#jq").addEventListener("input",e=>{const q=e.target.value.trim().toLowerCase();$("#doc").querySelectorAll("tbody tr").forEach(r=>r.hidden=!!q&&!r.textContent.toLowerCase().includes(q))})}
 
 const startTab=(location.hash||"").slice(1)||store.get("nw41-tab","list");
 show(startTab);
@@ -2122,6 +2132,22 @@ chk();
 .sxbtn.sx-stuck{top:14px}
 @media (max-width:820px){.sxbtn{top:38px}.sxbtn.sx-stuck{top:12px}}
 @media (min-width:821px){nav.tabs{padding-left:70px!important;padding-right:70px!important}}
+/* mobile: stack START / JAKE AI / back-to-top above the bottom nav instead of on top of it */
+@media (max-width:820px){
+:root{--nav-clear:calc(118px + env(safe-area-inset-bottom,0px));--fab-bottom:var(--nav-clear)}
+body:not(.inquiz):has(#p-practice:not([hidden])){--fab-bottom:calc(var(--nav-clear) + 62px)}
+body{padding-bottom:118px}
+body #jk-fab{bottom:var(--fab-bottom);height:42px;padding:0 15px 0 12px;font-size:13px}
+body #totop{bottom:calc(var(--fab-bottom) + 52px)}
+#start{bottom:var(--nav-clear)}
+.moremenu{top:auto;bottom:var(--nav-clear);min-width:148px;padding:5px;gap:0}
+.moremenu button{padding:9px 13px;font-size:14px;line-height:1.4}
+body:has(.moremenu:not([hidden])) :is(#jk-fab,#totop){visibility:hidden}
+}
+#p-practice .hint-opts{display:flex;flex-wrap:wrap;gap:8px 18px}
+#p-practice .hint-opts .toggle{margin:0}
+#p-practice .practice-interval-help.bad{color:var(--ng);font-weight:700}
+#p-practice .practice-interval-controls input[aria-invalid="true"]{border-color:var(--ng)}
 </style>
 <script>
 (function(){
