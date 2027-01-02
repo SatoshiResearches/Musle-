@@ -9,7 +9,7 @@ var ERR={
   rate_limit:'しばらく時間をおいてからもう一度試してください。',
   busy:'混み合っています。少し待ってからもう一度試してください。',
   daily_limit:'今日の利用上限に達しました。',
-  ai_failed:'添削に失敗しました。現在利用が混み合っておりますので、数秒お待ちいただいた後もう一度お試しください。',
+  ai_failed:'添削できませんでした。少し待ってからもう一度お試しください。',
   server:'サーバーの設定に問題があります。管理者(202305876@edu.nishiyamato.ed.jp)に連絡してください。'
 };
 
@@ -88,15 +88,15 @@ function build(){
   var x=el('button','','×');x.id='jk-x';x.type='button';x.setAttribute('aria-label','閉じる');x.onclick=close;h.appendChild(x);
 
   var b=el('div');b.id='jk-b';
-  b.appendChild(el('label','','お題・指示(任意)'));
-  topic=el('input');topic.type='text';topic.maxLength=250;topic.placeholder='例: Agree or not; Is Jake the best teacher?';b.appendChild(topic);
+  b.appendChild(el('label','','課題や条件（任意）'));
+  topic=el('input');topic.id='jk-topic';b.lastElementChild.htmlFor=topic.id;topic.type='text';topic.maxLength=250;topic.placeholder='例：制服は必要か。理由は2つ';b.appendChild(topic);
   var l2=el('label','','英作文');l2.style.marginTop='12px';b.appendChild(l2);
-  ta=el('textarea');ta.placeholder='ここに英文を書いてください。';ta.maxLength=MAX+200;ta.spellcheck=false;ta.setAttribute('autocapitalize','off');b.appendChild(ta);
-  meta=el('div');meta.id='jk-meta';meta.appendChild(el('span','','英語で入力してください'));meta.appendChild(el('span','','0 / '+MAX));b.appendChild(meta);
-  go=el('button','','添削する');go.id='jk-go';go.type='button';go.onclick=run;b.appendChild(go);
+  ta=el('textarea');ta.id='jk-text';l2.htmlFor=ta.id;ta.placeholder='添削したい英文を入力';ta.maxLength=MAX+200;ta.spellcheck=false;ta.setAttribute('autocapitalize','off');b.appendChild(ta);
+  meta=el('div');meta.id='jk-meta';meta.appendChild(el('span','','個人情報は入力しないでください'));meta.appendChild(el('span','','0 / '+MAX));b.appendChild(meta);
+  go=el('button','','AIに添削を依頼する');go.id='jk-go';go.type='button';go.onclick=run;b.appendChild(go);
   err=el('div');err.id='jk-err';err.setAttribute('role','alert');b.appendChild(err);
   out=el('div');b.appendChild(out);
-  b.appendChild(el('p','jk-hint','先生の指導とあわせての利用を推奨します。個人情報の入力はお控えください。'));
+  b.appendChild(el('p','jk-hint','AIの添削結果は、先生の指導とあわせて活用してください。'));
 
   box.appendChild(h);box.appendChild(b);wrap.appendChild(box);document.body.appendChild(wrap);
   wrap.addEventListener('mousedown',function(e){if(e.target===wrap)close()});
@@ -108,11 +108,12 @@ function open(){wrap.classList.add('on');setTimeout(function(){ta.focus()},50)}
 function close(){wrap.classList.remove('on')}
 
 function copyBtn(getText){
-  var c=el('button','jk-cp','コピー');c.type='button';
+  var c=el('button','jk-cp','コピー');c.type='button';c.setAttribute('aria-live','polite');
   c.onclick=function(){
     var t=getText();
-    var done=function(){c.textContent='Copied!';setTimeout(function(){c.textContent='コピー'},1500)};
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){})}
+    function notify(text){c.textContent=text;setTimeout(function(){c.textContent='コピー'},1500)}
+    function failed(){notify('コピーできませんでした')}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){notify('コピーしました')},failed)}else failed()
   };
   return c;
 }
@@ -133,7 +134,7 @@ function render(r,original){
     });
     c2.appendChild(p);out.appendChild(c2);
     if(original.replace(/\s+/g,' ').trim()===r.corrected.replace(/\s+/g,' ').trim()){
-      c2.appendChild(el('div','jk-ok','✓ 直すところはありませんでした!'));
+      c2.appendChild(el('div','jk-ok','✓ 添削による変更はありません。'));
     }
   }
   if(r.corrections.length){
@@ -160,17 +161,17 @@ async function run(){
   if(!text){err.textContent=ERR.empty;return}
   if(text.length>MAX){err.textContent=ERR.too_long;return}
   var k=key();if(!k){err.textContent=ERR.unauthorized;return}
-  go.disabled=true;go.textContent='添削中';
+  go.disabled=true;go.textContent='添削中…';
   try{
     var r=await fetch('/api/jake',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k},body:JSON.stringify({text:text,topic:topic.value.trim()})});
     var j={};try{j=await r.json()}catch(e){}
     if(r.ok&&j.ok&&j.result){render(j.result,text)}
     else{
-      err.textContent=ERR[j.error]||'calibration Failed';
+      err.textContent=ERR[j.error]||'添削結果を取得できませんでした。もう一度お試しください。';
       if(r.status===401){try{localStorage.removeItem(STORE)}catch(e){}setTimeout(function(){location.reload()},2500)}
     }
-  }catch(e){err.textContent='Failed:connectivity issue detected'}
-  go.disabled=false;go.textContent='添削する';
+  }catch(e){err.textContent='添削結果を受け取れませんでした。通信状況を確認して、もう一度お試しください。'}
+  go.disabled=false;go.textContent='AIに添削を依頼する';
 }
 
 if(document.body)build();else document.addEventListener('DOMContentLoaded',build);
