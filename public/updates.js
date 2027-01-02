@@ -6,7 +6,7 @@
   function toggle(parent){
     var l=el('label','',parent);l.className='upd-once';
     var c=el('input','',l);c.type='checkbox';c.checked=get(ONCE)==='1';
-    l.appendChild(document.createTextNode('同じお知らせは二回目以降表示しない'));
+    l.appendChild(document.createTextNode('新しいお知らせだけ自動で表示する'));
     c.onchange=function(){set(ONCE,c.checked?'1':'0');document.querySelectorAll('.upd-once input').forEach(function(x){x.checked=c.checked})};
   }
   var css=document.createElement('style');
@@ -29,7 +29,7 @@
   fetch('/updates.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(list){
     if(!list.length)return;
     var card=document.querySelector('.sxm-card');
-    if(card){var b=el('button','お知らせを見る',card);b.type='button';b.className='upd-open';b.onclick=function(){document.getElementById('sx-close').click();show(list)};toggle(card)}
+    if(card){var b=el('button','お知らせの履歴を開く',card);b.type='button';b.className='upd-open';b.onclick=function(){document.getElementById('sx-close').click();show(list)};toggle(card)}
     if(get(ONCE)!=='1'||get(KEY)!==list[0].id)show([list[0]]);
   }).catch(function(e){console.warn('updates.json を読み込めません',e)});
 })();

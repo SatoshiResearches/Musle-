@@ -49,6 +49,21 @@ body{min-height:100dvh;background:#F6F8F5;color:#20231F;font-family:"Noto Sans J
 .lnk{background:none;border:0;padding:0;font:inherit;color:#20231F;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lnk:disabled{color:#9aa296;text-decoration:none;cursor:default}
 .timer{margin-left:auto;font-feature-settings:"tnum";color:#7b8378}
+@media(max-width:600px){
+  #pwgate{overflow-y:auto;padding-inline:16px}
+  .stage{flex-shrink:0;padding-block:24px}
+  .logo{font-size:clamp(54px,16vw,80px)}
+  .field{padding:6px 12px;gap:3px}
+  .field .at{font-size:11px;color:#525c50}
+  .step{position:relative}
+  .step .field{position:relative;margin-bottom:70px}
+  .step .go{position:absolute;left:0;right:0;top:calc(100% + 12px);width:100%;height:48px;border-radius:24px;display:flex;justify-content:center;gap:8px;font:700 15px system-ui}
+  #eg-send::before{content:"認証コードを送る"}
+  #eg-ok::before{content:"認証する"}
+  .code input{font-size:24px;letter-spacing:.35em}
+  .lnk{min-height:44px}
+  .row{align-items:center}
+}
 </style></head><body>
 <!--muscle-email-gate-->
 <div class="bg"></div>
@@ -59,14 +74,14 @@ body{min-height:100dvh;background:#F6F8F5;color:#20231F;font-family:"Noto Sans J
     <div class="sub">マス単</div>
     <div>
       <div class="step on" id="eg-s1">
-        <p class="note">あなたのメールアドレスに認証コードをお送りします。</p>
-        <div class="field" id="eg-f1"><input id="eg-id" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="ID(@の前)" aria-label="学校のメールアドレスの@より前"><span class="at">@edu.nishiyamato.ed.jp</span><button id="eg-send" class="go" type="button" aria-label="コードを送る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-        <p class="msg" id="eg-m1"></p>
+        <p class="note">学校のメールアドレスの @ より前を入力してください。</p>
+        <div class="field" id="eg-f1"><input id="eg-id" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="学校のID" aria-label="学校のメールアドレスの@より前"><span class="at">@edu.nishiyamato.ed.jp</span><button id="eg-send" class="go" type="button" aria-label="認証コードを送る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <p role="status" class="msg" id="eg-m1"></p>
       </div>
       <div class="step" id="eg-s2">
-        <p class="note"><b id="eg-addr"></b> に6桁のコードを送りました。届かない場合には<span style="color: red;">迷惑メールフォルダもご確認ください。</span></p>
-        <div class="field code" id="eg-f2"><input id="eg-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="認証コード"><button id="eg-ok" class="go" type="button" aria-label="入る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-        <p class="msg" id="eg-m2"></p>
+        <p class="note"><b id="eg-addr"></b> に送った6桁のコードを入力すると、自動で認証します。届かない場合は迷惑メールもご確認ください。</p>
+        <div class="field code" id="eg-f2"><input id="eg-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="認証コード"><button id="eg-ok" class="go" type="button" aria-label="認証する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <p role="status" class="msg" id="eg-m2"></p>
         <div class="row"><button class="lnk" id="eg-resend" type="button">コードを再送する</button><button class="lnk" id="eg-back" type="button">アドレスを変更</button><span class="timer" id="eg-timer"></span></div>
       </div>
     </div>
@@ -97,29 +112,29 @@ codeI.addEventListener('keydown',function(e){if(e.key==='Enter')verify()});
 async function api(path,body){
   var r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j={};try{j=await r.json()}catch(e){}j.status=r.status;return j}
-var ERR={invalid_id:'@の前のIDを、半角の英数字・ピリオド・ハイフンで入力してください。',cooldown:'少し待ってから、もう一度お試しください。',rate_limit:'回数が多すぎます。しばらくしてからお試しください。',send_failed:'メールを送れませんでした。時間をおいてお試しください。',expired:'コードの有効期限が切れました。もう一度送ってください。',too_many:'間違いが多すぎます。コードを再送してください。',server:'サーバーの設定に問題があります。管理者に連絡してください。'};
+var ERR={invalid_id:'IDは半角英数字で始めてください。2文字目からは「.」「_」「-」も使えます（最大64文字）。',cooldown:'少し待ってから、もう一度お試しください。',rate_limit:'回数が多すぎます。しばらくしてからお試しください。',send_failed:'メールを送れませんでした。時間をおいてお試しください。',expired:'コードの有効期限が切れました。もう一度送ってください。',too_many:'間違いが多すぎます。コードを再送してください。',server:'サーバーの設定に問題があります。管理者に連絡してください。'};
 async function send(isResend){
   clean();var re=isResend===true,id=re?curId:idI.value;
   var mm=re?m2:m1,ff=re?f2:f1;
-  if(!id){bad(f1);say(m1,ERR.invalid_id,true);return}
-  sendB.disabled=true;resB.disabled=true;say(mm,'送信しています…');
+  if(!id){bad(f1);say(m1,"学校のIDを入力してください。",true);idI.focus();return}
+  sendB.disabled=true;resB.disabled=true;say(mm,re?'コードを再送中…':'コードを送信中…');
   try{
     var j=await api('/api/request-code',{id:id});
     if(j.ok){curId=id;$('eg-addr').textContent=id+'@'+DOMAIN;expAt=Date.now()+(j.ttl||300)*1000;coolAt=Date.now()+(j.cooldown||30)*1000;
-      codeI.value='';show(2);say(m2,'');say(m1,'');codeI.focus();startTick()}
+      codeI.value='';show(2);say(m2,re?'認証コードを再送しました。':'');say(m1,'');codeI.focus();startTick()}
     else{bad(ff);say(mm,ERR[j.error]||'送信に失敗しました。',true)}
-  }catch(e){say(mm,'通信できませんでした。ネットワークを確認してください。',true)}
+  }catch(e){say(mm,'コードを送信できたか確認できません。通信状況と受信箱を確認してください。',true)}
   sendB.disabled=false;paintTimer();
 }
 function startTick(){clearInterval(tick);tick=setInterval(paintTimer,500);paintTimer()}
 function paintTimer(){
   var left=Math.max(0,Math.round((expAt-Date.now())/1000));
-  timerE.textContent=left>0?'有効 '+Math.floor(left/60)+':'+('0'+left%60).slice(-2):'期限切れ';
+  timerE.textContent=left>0?'残り '+Math.floor(left/60)+':'+('0'+left%60).slice(-2):'期限切れ';
   var cd=Math.max(0,Math.ceil((coolAt-Date.now())/1000));
   resB.disabled=cd>0;resB.textContent=cd>0?'再送まで '+cd+'秒':'コードを再送する';
 }
 async function verify(){
-  var c=codeI.value;if(c.length!==6)return;
+  var c=codeI.value;if(c.length!==6){say(m2,"6桁の認証コードを入力してください。",true);return}
   okB.disabled=true;say(m2,'確認しています…');
   try{
     var j=await api('/api/verify-code',{id:curId,code:c});
@@ -129,7 +144,7 @@ async function verify(){
       return}
     bad(f2);codeI.value='';
     say(m2,j.error==='wrong'?'コードが違います。あと'+j.left+'回まで入力できます。':(ERR[j.error]||'確認に失敗しました。'),true);
-  }catch(e){say(m2,'通信できませんでした。ネットワークを確認してください。',true)}
+  }catch(e){say(m2,'認証結果を確認できません。通信状況を確認して、もう一度認証してください。',true)}
   okB.disabled=false;codeI.focus();
 }
 sendB.addEventListener('click',function(){send()});
